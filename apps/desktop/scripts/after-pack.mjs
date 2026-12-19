@@ -141,6 +141,20 @@ async function packPlatform(context, payload) {
   // (scripts/after-extract.mjs, #105629); rcedit cannot commit to the
   // ASAR-integrity-rewritten PE we hold here.
 
+  // ASAR integrity embed: recompute and write the INTEGRITY/ELECTRONASAR
+  // resource into the product exe. electron-builder's built-in injection
+  // sometimes drops or corrupts this resource, so we fix it post-sanitize
+  // and before signing (batch signing would invalidate a changed PE).
+  // Best-effort: a failure here logs a warning but never blocks the build.
+  try {
+    const { embedAsarIntegrity } = await import('./win-integrity.mjs')
+    const resourcesDir = path.join(context.appOutDir, 'resources')
+    const integrityResult = embedAsarIntegrity(exe, resourcesDir)
+    console.log(`[after-pack] ASAR integrity: ${integrityResult.message}`)
+  } catch (err) {
+    console.warn(`[after-pack] ASAR integrity embed failed (non-blocking): ${err.message}`)
+  }
+
   // Batch-sign every payload binary AFTER sanitize (above) and the rcedit
   // stamp: a dangling certificate table or a subsequent resource edit would
   // invalidate the signature. The product exe is excluded here and signed
