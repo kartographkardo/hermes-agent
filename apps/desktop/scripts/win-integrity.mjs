@@ -174,15 +174,23 @@ export function embedAsarIntegrity(exePath, resourcesDir) {
 /**
  * CLI entry point: `node win-integrity.mjs <exe-path> <resources-dir>`
  *
- * Guard: only run CLI logic when this file is the main entry point.
+ * Guard: only run CLI logic when this file is the main entry point
+ * with exactly 2 positional arguments (exe-path and resources-dir).
+ * Both must look like file paths (not flags like --x64, --compute-only).
  * When imported (e.g. by after-pack.mjs), process.argv[1] is the
- * electron-builder executable (e.g. "electron" or "node"), not this file.
+ * electron-builder executable, not this file.
  */
 function isCLI() {
     const mainArg = process.argv[1]
     if (!mainArg) return false
-    // Only consider it CLI if the entry file is this file itself
-    return mainArg.endsWith('win-integrity.mjs')
+    if (!mainArg.endsWith('win-integrity.mjs')) return false
+    // Must have exactly 2 positional path arguments (argv[2] + argv[3])
+    const exePath = process.argv[2]
+    const resourcesDir = process.argv[3]
+    if (!exePath || !resourcesDir) return false
+    // Both must look like file paths (not flags)
+    if (exePath.startsWith('-') || resourcesDir.startsWith('-')) return false
+    return true
 }
 
 if (isCLI()) {
